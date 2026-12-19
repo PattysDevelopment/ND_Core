@@ -14,53 +14,56 @@ local moneyActions = {
     end
 }
 
-lib.addCommand("setmoney", {
-    help = "Admin command, set a players money.",
-    restricted = "group.admin",
-    params = {
-        {
-            name = "target",
-            type = "playerId",
-            help = "Target player's server id"
-        },
-        {
-            name = "action",
-            type = "string",
-            help = "remove/add/set"
-        },
-        {
-            name = "type",
-            type = "string",
-            help = "bank/cash"
-        },
-        {
-            name = "amount",
-            type = "number"
+-- Admin money command: only with the economy on (core:economy).
+if Config.economy then
+    lib.addCommand("setmoney", {
+        help = "Admin command, set a players money.",
+        restricted = "group.admin",
+        params = {
+            {
+                name = "target",
+                type = "playerId",
+                help = "Target player's server id"
+            },
+            {
+                name = "action",
+                type = "string",
+                help = "remove/add/set"
+            },
+            {
+                name = "type",
+                type = "string",
+                help = "bank/cash"
+            },
+            {
+                name = "amount",
+                type = "number"
+            }
         }
-    }
-}, function(source, args, raw)
-    local action = moneyActions[args.action]
-    local moneyType = args.type:lower()
-    if not action or not lib.table.contains(moneyTypes, moneyType) then return end
+    }, function(source, args, raw)
+        local action = moneyActions[args.action]
+        local moneyType = args.type:lower()
+        if not action or not lib.table.contains(moneyTypes, moneyType) then return end
 
-    local player = NDCore.getPlayer(args.target)
-    if not player then return end
-    local staffMessage, userMessage = action(player, moneyType, args.amount)
+        local player = NDCore.getPlayer(args.target)
+        if not player then return end
+        local staffMessage, userMessage = action(player, moneyType, args.amount)
 
-    player.notify({
-        title = locale("staff_action"),
-        description = userMessage,
-        type = "inform",
-        duration = 10000
-    })
+        player.notify({
+            title = locale("staff_action"),
+            description = userMessage,
+            type = "inform",
+            duration = 10000
+        })
 
-    if not source or source == 0 then return end
-    TriggerClientEvent("chat:addMessage", source, {
-        color = {50, 100, 235},
-        multiline = true,
-        args = {locale("staff_action"), staffMessage}
-    })
-end)
+        if not source or source == 0 then return end
+        TriggerClientEvent("chat:addMessage", source, {
+            color = {50, 100, 235},
+            multiline = true,
+            args = {locale("staff_action"), staffMessage}
+        })
+    end)
+end
 
 lib.addCommand("setjob", {
     help = "Admin command, set a players job.",
@@ -174,6 +177,12 @@ lib.addCommand("skin", {
         }
     }
 }, function(source, args, raw)
+    -- illenium-appearance owns appearances: open its ped menu with an edit window, so the admin's changes to the
+    -- target's face, hair or tattoos are allowed to save (a normal save outside creation only changes clothes)
+    if GetResourceState("illenium-appearance") == "started" then
+        exports["illenium-appearance"]:allowAppearanceEdit(args.target, 600)
+        return TriggerClientEvent("illenium-appearance:client:openClothingShopMenu", args.target, true)
+    end
     TriggerClientEvent("ND:clothingMenu", args.target)
 end)
 
@@ -191,75 +200,78 @@ lib.addCommand("character", {
     TriggerClientEvent("ND:characterMenu", args.target)
 end)
 
-lib.addCommand("pay", {
-    help = "give money to nearby player.",
-    params = {
-        {
-            name = "target",
-            type = "playerId",
-            help = "Target player's server id"
-        },
-        {
-            name = "amount",
-            type = "number",
-            help = "Amount of cash to give"
+-- Player-to-player cash: only with the economy on (core:economy), so players never see an unused money command.
+if Config.economy then
+    lib.addCommand("pay", {
+        help = "give money to nearby player.",
+        params = {
+            {
+                name = "target",
+                type = "playerId",
+                help = "Target player's server id"
+            },
+            {
+                name = "amount",
+                type = "number",
+                help = "Amount of cash to give"
+            }
         }
-    }
-}, function(source, args, raw)
-    if not source or source == 0 then return end
+    }, function(source, args, raw)
+        if not source or source == 0 then return end
 
-    local player = NDCore.getPlayer(source)
-    local targetPlayer = NDCore.getPlayer(args.target)
+        local player = NDCore.getPlayer(source)
+        local targetPlayer = NDCore.getPlayer(args.target)
 
-    if not player or not targetPlayer then
-        return player.notify({
-            title = "Error",
-            description = locale("no_player_found"),
-            type = "error"
-        })
-    end
+        if not player or not targetPlayer then
+            return player.notify({
+                title = "Error",
+                description = locale("no_player_found"),
+                type = "error"
+            })
+        end
 
-    if player.cash < args.amount then
-        return player.notify({
-            title = "Error",
-            description = locale("not_enough_cash"),
-            type = "error"
-        })
-    end
+        if player.cash < args.amount then
+            return player.notify({
+                title = "Error",
+                description = locale("not_enough_cash"),
+                type = "error"
+            })
+        end
 
-    local playerCoords = GetEntityCoords(GetPlayerPed(player.source))
-    local targetCoords = GetEntityCoords(GetPlayerPed(targetPlayer.source))
-    if #(playerCoords-targetCoords) > 2.0 then
-        return player.notify({
-            title = "Error",
-            description = locale("player_not_nearby"),
-            type = "error"
-        })
-    end
+        local playerCoords = GetEntityCoords(GetPlayerPed(player.source))
+        local targetCoords = GetEntityCoords(GetPlayerPed(targetPlayer.source))
+        if #(playerCoords-targetCoords) > 2.0 then
+            return player.notify({
+                title = "Error",
+                description = locale("player_not_nearby"),
+                type = "error"
+            })
+        end
 
-    local success = player.deductMoney("cash", args.amount) and targetPlayer.addMoney("cash", args.amount)
-    if not success then
-        return player.notify({
-            title = locale("cant_give_money"),
-            type = "error",
+        local success = player.deductMoney("cash", args.amount) and targetPlayer.addMoney("cash", args.amount)
+        if not success then
+            return player.notify({
+                title = locale("cant_give_money"),
+                type = "error",
+                duration = 5000
+            })
+        end
+    
+        targetPlayer.notify({
+            title = locale("money_received"),
+            description = locale("money_received2", args.amount),
+            type = "inform",
             duration = 5000
         })
-    end
     
-    targetPlayer.notify({
-        title = locale("money_received"),
-        description = locale("money_received2", args.amount),
-        type = "inform",
-        duration = 5000
-    })
-    
-    player.notify({
-        title = locale("money_given"),
-        description = locale("money_given2", args.amount),
-        type = "inform",
-        duration = 5000
-    })
-end)
+        player.notify({
+            title = locale("money_given"),
+            description = locale("money_given2", args.amount),
+            type = "inform",
+            duration = 5000
+        })
+    end)
+end
 
 lib.addCommand("unlock", {
     help = "Admin Command, force unlock a vehicle.",
