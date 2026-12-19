@@ -202,8 +202,11 @@ function NDCore.seedGroupsFromJson()
     local count = MySQL.scalar.await("SELECT COUNT(*) FROM nd_groups")
     if count and count > 0 then return false end
 
-    local groupsJson = lib.loadJson("_config.groups") or json.decode(GetConvar("core:groups", "[]"))
-    if not groupsJson then return false end
+    -- Read the optional _config/groups.json straight from this resource. lib.loadJson raises when the file is
+    -- missing, and inside MySQL.ready it resolves the path against oxmysql instead of ND_Core.
+    local raw = LoadResourceFile(GetCurrentResourceName(), "_config/groups.json")
+    local groupsJson = raw and json.decode(raw) or json.decode(GetConvar("core:groups", "[]"))
+    if type(groupsJson) ~= "table" or not next(groupsJson) then return false end
 
     for name, group in pairs(groupsJson) do
         MySQL.insert.await("INSERT INTO nd_groups (`name`, `label`, `isJob`) VALUES (?, ?, ?)", {

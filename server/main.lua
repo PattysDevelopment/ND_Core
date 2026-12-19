@@ -31,7 +31,10 @@ Config = {
     multiCharacter = false,
     compatibility = json.decode(GetConvar("core:compatibility", "[]")),
     sv_lan = GetConvar("sv_lan", "false") == "true",
-    platePattern = GetConvar("core:platePattern", "11AAA111")
+    platePattern = GetConvar("core:platePattern", "11AAA111"),
+    -- Economy features (cash/bank in the pause menu, /pay, /setmoney). Off by default: ND is used for characters only.
+    -- Turn back on with `setr core:economy 1` (setr so clients see it too).
+    economy = GetConvarInt("core:economy", 0) == 1
 }
 
 SetConvarServerInfo("Discord", Config.discordInvite)

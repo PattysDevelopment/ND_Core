@@ -26,3 +26,6 @@
 * [Casino](https://github.com/ND-Framework/ND_Casino/releases)
 * [Blackjack](https://github.com/ND-Framework/ND_Blackjack/releases)
 * [Nitro](https://github.com/ND-Framework/ND_Nitro/releases)
+
+## Economy (off by default)
+This fork uses ND for characters only. With `core:economy` unset or `0`, the pause menu shows no cash or bank and `/pay` and `/setmoney` are not registered. Turn them back on with `setr core:economy 1` (use `setr` so clients see it). `/skin` opens illenium-appearance's ped menu when that resource is running.

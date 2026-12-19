@@ -17,7 +17,8 @@ Config = {
     useInventoryForKeys = GetConvarInt("core:useInventoryForKeys", 1) == 1,
     groups = json.decode(GetConvar("core:groups", "[]")),
     compatibility = json.decode(GetConvar("core:compatibility", "[]")),
-    lockpickTries = GetConvarInt("core:lockpickTries", 3)
+    lockpickTries = GetConvarInt("core:lockpickTries", 3),
+    economy = GetConvarInt("core:economy", 0) == 1 -- replicated with `setr core:economy 1`; off hides cash/bank
 }
 
 -- Discord rich presence.
@@ -50,8 +51,14 @@ CreateThread(function()
             sleep = 0
             BeginScaleformMovieMethodOnFrontendHeader("SET_HEADING_DETAILS")
             ScaleformMovieMethodAddParamPlayerNameString(("%s %s"):format(NDCore.player.firstname, NDCore.player.lastname))
-            ScaleformMovieMethodAddParamTextureNameString(locale("pause_menu_cash", NDCore.player.cash))
-            ScaleformMovieMethodAddParamTextureNameString(locale("pause_menu_bank", NDCore.player.bank))
+            if Config.economy then
+                ScaleformMovieMethodAddParamTextureNameString(locale("pause_menu_cash", NDCore.player.cash))
+                ScaleformMovieMethodAddParamTextureNameString(locale("pause_menu_bank", NDCore.player.bank))
+            else
+                -- No economy: leave the pause menu's money lines empty
+                ScaleformMovieMethodAddParamTextureNameString("")
+                ScaleformMovieMethodAddParamTextureNameString("")
+            end
             EndScaleformMovieMethod()
         elseif sleep == 0 then
             sleep = 500
