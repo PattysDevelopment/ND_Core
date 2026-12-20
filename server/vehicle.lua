@@ -742,6 +742,39 @@ end)
 --     state.locked = true
 -- end)
 
+-- Vehicles a player's own client creates by script (vMenu spawner, vMenu personal vehicle, other
+-- spawn menus) get keys for that player's character, so the engine starts again after they get out
+-- and back in, and they never get a random NPC lock. Ambient traffic (population type 2-6) is skipped,
+-- and so are ND's own vehicles, which are created on the server with an owner and keys already set.
+AddEventHandler("entityCreated", function(entity)
+    if not Config.keysForPlayerSpawnedVehicles then return end
+    if not DoesEntityExist(entity) or GetEntityType(entity) ~= 2 then return end
+    if GetEntityPopulationType(entity) ~= 7 then return end -- 7 = mission (script-created)
+
+    local source = NetworkGetFirstEntityOwner(entity)
+    if not source or source <= 0 then return end
+
+    -- let the spawning resource set its own state first (ND garages, job scripts).
+    SetTimeout(500, function()
+        if not DoesEntityExist(entity) then return end
+        local state = Entity(entity).state
+        if state.owner or state.id then return end
+
+        local player = NDCore.getPlayer(source)
+        if not player then return end
+
+        local keys = state.keys or {}
+        keys[player.id] = true
+        state.keys = keys
+        state.locked = false
+
+        -- inventory key mode checks for a key item, which these vehicles never get.
+        if inventoryStarted and Config.useInventoryForKeys then
+            state.hotwired = true
+        end
+    end)
+end)
+
 -- disables inventory vehicles keys, disabled vehicles keys can no longer be used. Kinda like taking the battery out.
 RegisterNetEvent("ND_Vehicles:disableKey", function(slot)
     local src = source

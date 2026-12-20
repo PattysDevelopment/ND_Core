@@ -589,8 +589,9 @@ CreateThread(function()
             goto skip
         end
 
-        if math.random(1, 100) <= Config.randomUnlockedVehicleChance then return end
-        state.locked = true
+        if math.random(1, 100) > Config.randomUnlockedVehicleChance then
+            state.locked = true
+        end
 
         ::skip::
     end
