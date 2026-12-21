@@ -16,6 +16,9 @@ Config = {
     -- ND's own vehicle keys/locks (key check, door locks, E lock key, random NPC locks). Off by default:
     -- this server uses vMenu's personal vehicle locking instead. setr core:vehicleLocks 1 to turn them on.
     vehicleLocks = GetConvarInt("core:vehicleLocks", 0) == 1,
+    -- parked/NPC cars stay locked unless they roll the core:randomUnlockedVehicleChance (30%), even with
+    -- vehicleLocks off. Player and vMenu cars are never touched by this.
+    npcVehicleLocks = GetConvarInt("core:npcVehicleLocks", 1) == 1,
     requireKeys = GetConvarInt("core:vehicleLocks", 0) == 1 and GetConvarInt("core:requireKeys", 1) == 1,
     useInventoryForKeys = GetConvarInt("core:useInventoryForKeys", 1) == 1,
     groups = json.decode(GetConvar("core:groups", "[]")),

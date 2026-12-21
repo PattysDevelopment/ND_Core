@@ -372,9 +372,10 @@ local dontLock = {
 }
 
 AddStateBagChangeHandler("locked", nil, function(bagName, key, value, reserved, replicated)
-    if not Config.vehicleLocks then return end -- vMenu handles locking
     local entity = GetEntityFromStateBagName(bagName)
     if entity == 0 or value == nil or dontLock[GetVehicleClass(entity)] then return end
+    -- with ND's player locks off (vMenu handles those), only NPC cars (no ND owner) are locked here.
+    if not Config.vehicleLocks and not (Config.npcVehicleLocks and not Entity(entity).state.owner) then return end
     
     if value then
         -- SetVehicleDoorsLockedForAllPlayers(entity, true)
@@ -580,7 +581,7 @@ CreateThread(function()
         local veh = cache.vehicle
         if veh then goto skip end
         
-        if not Config.vehicleLocks then goto skip end
+        if not Config.vehicleLocks and not Config.npcVehicleLocks then goto skip end
         local ped = cache.ped
         local vehEntering = GetVehiclePedIsEntering(ped)
         if not DoesEntityExist(vehEntering) or NetworkGetEntityOwner(vehEntering) == cache.serverId then goto skip end
