@@ -13,7 +13,13 @@ Config = {
     discordActionLink2 = GetConvar("core:discordActionLink2", "https://andyyy.tebex.io/category/fivem-scripts"),
     disableVehicleAirControl = GetConvarInt("core:disableVehicleAirControl", 1) == 1,
     randomUnlockedVehicleChance = GetConvarInt("core:randomUnlockedVehicleChance", 30),
-    requireKeys = GetConvarInt("core:requireKeys", 1) == 1,
+    -- ND's own vehicle keys/locks (key check, door locks, E lock key, random NPC locks). Off by default:
+    -- this server uses vMenu's personal vehicle locking instead. setr core:vehicleLocks 1 to turn them on.
+    vehicleLocks = GetConvarInt("core:vehicleLocks", 0) == 1,
+    -- parked/NPC cars stay locked unless they roll the core:randomUnlockedVehicleChance (30%), even with
+    -- vehicleLocks off. Player and vMenu cars are never touched by this.
+    npcVehicleLocks = GetConvarInt("core:npcVehicleLocks", 1) == 1,
+    requireKeys = GetConvarInt("core:vehicleLocks", 0) == 1 and GetConvarInt("core:requireKeys", 1) == 1,
     useInventoryForKeys = GetConvarInt("core:useInventoryForKeys", 1) == 1,
     groups = json.decode(GetConvar("core:groups", "[]")),
     compatibility = json.decode(GetConvar("core:compatibility", "[]")),

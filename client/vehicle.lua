@@ -374,6 +374,8 @@ local dontLock = {
 AddStateBagChangeHandler("locked", nil, function(bagName, key, value, reserved, replicated)
     local entity = GetEntityFromStateBagName(bagName)
     if entity == 0 or value == nil or dontLock[GetVehicleClass(entity)] then return end
+    -- with ND's player locks off (vMenu handles those), only NPC cars (no ND owner) are locked here.
+    if not Config.vehicleLocks and not (Config.npcVehicleLocks and not Entity(entity).state.owner) then return end
     
     if value then
         -- SetVehicleDoorsLockedForAllPlayers(entity, true)
@@ -493,6 +495,7 @@ local vehicleLockKeybind = lib.addKeybind({
     description = locale("keybind_carkey"),
     defaultKey = "E",
     onPressed = function(self)
+        if not Config.vehicleLocks then return end
         local time = GetCloudTimeAsInt()
         if time-vehicleLockCheckTime.lastCheck < 1 and time-vehicleLockCheckTime.lastUse > 1 then
             vehicleLockCheckTime.lastUse = time
@@ -506,6 +509,9 @@ local vehicleLockKeybind = lib.addKeybind({
 
 NDCore.isResourceStarted("ox_inventory", function(started)
     Config.ox_inventory = started
+    if not Config.vehicleLocks then
+        return vehicleLockKeybind:disable(true)
+    end
     if not started or not Config.useInventoryForKeys then
         return vehicleLockKeybind:disable(false)
     end
@@ -569,15 +575,18 @@ CreateThread(function()
     end
 end)
 
+local rolledVehicles, rolledCount = {}, 0
 CreateThread(function()
     while true do
         Wait(100)
         local veh = cache.vehicle
         if veh then goto skip end
         
+        if not Config.vehicleLocks and not Config.npcVehicleLocks then goto skip end
         local ped = cache.ped
         local vehEntering = GetVehiclePedIsEntering(ped)
-        if not DoesEntityExist(vehEntering) or NetworkGetEntityOwner(vehEntering) == cache.serverId then goto skip end
+        -- parked cars near you are usually owned by your own client, so they must be rolled too.
+        if not DoesEntityExist(vehEntering) then goto skip end
 
         local state = Entity(vehEntering).state
         if state.owner or state.locked ~= nil then goto skip end
@@ -589,8 +598,24 @@ CreateThread(function()
             goto skip
         end
 
-        if math.random(1, 100) <= Config.randomUnlockedVehicleChance then return end
-        state.locked = true
+        -- roll once per car: this loop runs every 100 ms while you're walking up to the door, so without
+        -- remembering the roll it re-rolled until the car came up locked.
+        if rolledVehicles[vehEntering] then goto skip end
+        rolledVehicles[vehEntering] = true
+        rolledCount += 1
+        if rolledCount > 500 then
+            rolledVehicles, rolledCount = { [vehEntering] = true }, 1
+        end
+
+        do
+            local unlocked = math.random(1, 100) <= Config.randomUnlockedVehicleChance
+            -- set the doors directly too: GTA locks many parked cars on its own, and the state bag
+            -- only replicates from the car's network owner.
+            local entity = vehEntering
+            NetworkRequestControlOfEntity(entity)
+            SetVehicleDoorsLocked(entity, unlocked and 1 or 2)
+            state.locked = not unlocked
+        end
 
         ::skip::
     end
