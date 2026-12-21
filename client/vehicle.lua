@@ -372,6 +372,7 @@ local dontLock = {
 }
 
 AddStateBagChangeHandler("locked", nil, function(bagName, key, value, reserved, replicated)
+    if not Config.vehicleLocks then return end -- vMenu handles locking
     local entity = GetEntityFromStateBagName(bagName)
     if entity == 0 or value == nil or dontLock[GetVehicleClass(entity)] then return end
     
@@ -493,6 +494,7 @@ local vehicleLockKeybind = lib.addKeybind({
     description = locale("keybind_carkey"),
     defaultKey = "E",
     onPressed = function(self)
+        if not Config.vehicleLocks then return end
         local time = GetCloudTimeAsInt()
         if time-vehicleLockCheckTime.lastCheck < 1 and time-vehicleLockCheckTime.lastUse > 1 then
             vehicleLockCheckTime.lastUse = time
@@ -506,6 +508,9 @@ local vehicleLockKeybind = lib.addKeybind({
 
 NDCore.isResourceStarted("ox_inventory", function(started)
     Config.ox_inventory = started
+    if not Config.vehicleLocks then
+        return vehicleLockKeybind:disable(true)
+    end
     if not started or not Config.useInventoryForKeys then
         return vehicleLockKeybind:disable(false)
     end
@@ -575,6 +580,7 @@ CreateThread(function()
         local veh = cache.vehicle
         if veh then goto skip end
         
+        if not Config.vehicleLocks then goto skip end
         local ped = cache.ped
         local vehEntering = GetVehiclePedIsEntering(ped)
         if not DoesEntityExist(vehEntering) or NetworkGetEntityOwner(vehEntering) == cache.serverId then goto skip end
